@@ -1,0 +1,67 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MCP — דף</title><link rel="stylesheet" href="style.css"></head><body><main><a class="logo" href="./"><span>דף</span> מחברת חכמה</a><h1>חיבור Claude למחברות (MCP)</h1><pre style='white-space:pre-wrap;direction:rtl;text-align:right'># daf-mcp — שרת MCP לאפליקציית דף
+
+שרת MCP מקומי (stdio) שמאפשר ל-Claude (Claude Desktop / Claude Code) לקרוא ולכתוב את המחברות של אפליקציית **דף**.
+האפליקציה מייצאת את המחברות לתיקייה (&quot;כספת&quot;, Vault) לפי `docs/VAULT_FORMAT.md`; השרת קורא ממנה,
+וכתיבות נשמרות כבקשות בתיקיית `inbox/` — האפליקציה מייבאת אותן בפעם הבאה שהיא נפתחת.
+
+## כלים
+
+| כלי | תיאור |
+|---|---|
+| `list_notebooks` | רשימת מחברות (כותרת, נושא, מספר עמודים, תאריך מבחן, מזהה) |
+| `get_notebook` | תוכן `notebook.md` + מטא-דאטה, לפי מזהה או כותרת (חיפוש חלקי) |
+| `read_page` | טקסט העמוד, כתב יד מזוהה, ותמונת PNG של העמוד (`includeImage`, ברירת מחדל true) |
+| `search_notes` | חיפוש טקסט מלא (מתעלם מניקוד ומאותיות גדולות/קטנות) |
+| `get_flashcards` | כרטיסיות, אופציונלית רק אלו שהגיע זמנן (`dueOnly`) |
+| `study_status` | מבחנים קרובים + ימים שנותרו, כרטיסיות לחזרה, מחברות שעודכנו לאחרונה |
+| `create_page` / `add_flashcards` / `set_summary` / `set_exam_date` | כתיבת בקשה ל-`inbox/` |
+
+בנוסף: משאב `daf://notebook/{id}` (ה-markdown של המחברת) ופרומפט `exam_prep` (ארגומנט `notebook`) לבניית תוכנית לימוד.
+
+## בנייה ובדיקה
+
+```bash
+cd &quot;/Users/ido_desktop/Claude Code/note/mcp&quot;
+npm install
+npm run build      # -&gt; dist/index.js
+npm test           # בדיקת עשן מול sample-vault/
+npm run sample     # יצירה מחדש של sample-vault/
+```
+
+## נתיב הכספת
+
+משתנה הסביבה `DAF_VAULT`. אם לא הוגדר:
+`~/Library/Mobile Documents/iCloud~com~idobachar~daf/Documents/DafVault`
+
+בסימולטור: `&quot;$(xcrun simctl get_app_container booted com.idobachar.daf data)/Documents/DafVault&quot;`
+
+## Claude Desktop
+
+לערוך את `~/Library/Application Support/Claude/claude_desktop_config.json` (נתיב מלא ל-node — Claude Desktop לא טוען את nvm):
+
+```json
+{
+  &quot;mcpServers&quot;: {
+    &quot;daf&quot;: {
+      &quot;command&quot;: &quot;/Users/ido_desktop/.nvm/versions/node/v24.18.0/bin/node&quot;,
+      &quot;args&quot;: [&quot;/Users/ido_desktop/Claude Code/note/mcp/dist/index.js&quot;],
+      &quot;env&quot;: {
+        &quot;DAF_VAULT&quot;: &quot;/Users/ido_desktop/Library/Mobile Documents/iCloud~com~idobachar~daf/Documents/DafVault&quot;
+      }
+    }
+  }
+}
+```
+
+ואז להפעיל מחדש את Claude Desktop. (לניסיון עם נתוני דוגמה: `&quot;DAF_VAULT&quot;: &quot;/Users/ido_desktop/Claude Code/note/mcp/sample-vault&quot;`.)
+
+## Claude Code
+
+```bash
+claude mcp add daf \
+  -e DAF_VAULT=&quot;/Users/ido_desktop/Library/Mobile Documents/iCloud~com~idobachar~daf/Documents/DafVault&quot; \
+  -- /Users/ido_desktop/.nvm/versions/node/v24.18.0/bin/node &quot;/Users/ido_desktop/Claude Code/note/mcp/dist/index.js&quot;
+```
+
+(להוסיף `-s user` כדי שיהיה זמין בכל הפרויקטים.)
+</pre></main></body></html>
