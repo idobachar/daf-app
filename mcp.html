@@ -1,67 +1,52 @@
-<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MCP — דף</title><link rel="stylesheet" href="style.css"></head><body><main><a class="logo" href="./"><span>דף</span> מחברת חכמה</a><h1>חיבור Claude למחברות (MCP)</h1><pre style='white-space:pre-wrap;direction:rtl;text-align:right'># daf-mcp — שרת MCP לאפליקציית דף
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MCP — דף</title><link rel="stylesheet" href="style.css">
+<style>pre,code{direction:ltr;text-align:left;font-family:ui-monospace,Menlo,monospace;font-size:.9em}pre{background:rgba(127,127,127,.12);padding:14px 16px;border-radius:10px;overflow-x:auto;white-space:pre}table{border-collapse:collapse;width:100%}td,th{padding:6px 8px;border-bottom:1px solid rgba(127,127,127,.25);text-align:right;vertical-align:top}</style>
+</head><body><main><a class="logo" href="./"><span>דף</span> מחברת חכמה</a>
+<h1>חיבור Claude למחברות (MCP)</h1>
+<p>דף כולל שרת MCP פתוח בשם <code>daf-mcp</code>. הוא מאפשר ל-Claude Desktop ול-Claude Code במחשב Mac לקרוא את המחברות שלך, לחפש בהן, ולהוסיף עמודים, כרטיסיות וסיכומים.</p>
 
-שרת MCP מקומי (stdio) שמאפשר ל-Claude (Claude Desktop / Claude Code) לקרוא ולכתוב את המחברות של אפליקציית **דף**.
-האפליקציה מייצאת את המחברות לתיקייה (&quot;כספת&quot;, Vault) לפי `docs/VAULT_FORMAT.md`; השרת קורא ממנה,
-וכתיבות נשמרות כבקשות בתיקיית `inbox/` — האפליקציה מייבאת אותן בפעם הבאה שהיא נפתחת.
+<h2>איך זה עובד</h2>
+<p>האפליקציה שומרת עותק קריא של כל מחברת (טקסט, Markdown ותמונה של כל עמוד) בתיקייה ב-iCloud Drive. השרת רץ על ה-Mac וקורא משם. כש-Claude מוסיף משהו, השרת כותב בקשה לתיקיית <code>inbox</code>, והאפליקציה מייבאת אותה בפעם הבאה שהיא נפתחת. שום דבר לא עובר דרך שרת שלנו.</p>
 
-## כלים
+<h2>מה צריך</h2>
+<ul>
+<li>Mac שמחובר לאותו חשבון iCloud כמו ה-iPad או ה-iPhone, עם iCloud Drive פעיל.</li>
+<li><a href="https://nodejs.org">Node.js</a> גרסה 20 ומעלה.</li>
+<li>לפתוח את דף לפחות פעם אחת אחרי ההתקנה, כדי שהתיקייה תיווצר.</li>
+</ul>
 
-| כלי | תיאור |
-|---|---|
-| `list_notebooks` | רשימת מחברות (כותרת, נושא, מספר עמודים, תאריך מבחן, מזהה) |
-| `get_notebook` | תוכן `notebook.md` + מטא-דאטה, לפי מזהה או כותרת (חיפוש חלקי) |
-| `read_page` | טקסט העמוד, כתב יד מזוהה, ותמונת PNG של העמוד (`includeImage`, ברירת מחדל true) |
-| `search_notes` | חיפוש טקסט מלא (מתעלם מניקוד ומאותיות גדולות/קטנות) |
-| `get_flashcards` | כרטיסיות, אופציונלית רק אלו שהגיע זמנן (`dueOnly`) |
-| `study_status` | מבחנים קרובים + ימים שנותרו, כרטיסיות לחזרה, מחברות שעודכנו לאחרונה |
-| `create_page` / `add_flashcards` / `set_summary` / `set_exam_date` | כתיבת בקשה ל-`inbox/` |
-
-בנוסף: משאב `daf://notebook/{id}` (ה-markdown של המחברת) ופרומפט `exam_prep` (ארגומנט `notebook`) לבניית תוכנית לימוד.
-
-## בנייה ובדיקה
-
-```bash
-cd &quot;/Users/ido_desktop/Claude Code/note/mcp&quot;
-npm install
-npm run build      # -&gt; dist/index.js
-npm test           # בדיקת עשן מול sample-vault/
-npm run sample     # יצירה מחדש של sample-vault/
-```
-
-## נתיב הכספת
-
-משתנה הסביבה `DAF_VAULT`. אם לא הוגדר:
-`~/Library/Mobile Documents/iCloud~com~idobachar~daf/Documents/DafVault`
-
-בסימולטור: `&quot;$(xcrun simctl get_app_container booted com.idobachar.daf data)/Documents/DafVault&quot;`
-
-## Claude Desktop
-
-לערוך את `~/Library/Application Support/Claude/claude_desktop_config.json` (נתיב מלא ל-node — Claude Desktop לא טוען את nvm):
-
-```json
-{
-  &quot;mcpServers&quot;: {
-    &quot;daf&quot;: {
-      &quot;command&quot;: &quot;/Users/ido_desktop/.nvm/versions/node/v24.18.0/bin/node&quot;,
-      &quot;args&quot;: [&quot;/Users/ido_desktop/Claude Code/note/mcp/dist/index.js&quot;],
-      &quot;env&quot;: {
-        &quot;DAF_VAULT&quot;: &quot;/Users/ido_desktop/Library/Mobile Documents/iCloud~com~idobachar~daf/Documents/DafVault&quot;
-      }
+<h2>Claude Desktop</h2>
+<p>לפתוח את הקובץ <code>~/Library/Application Support/Claude/claude_desktop_config.json</code> ולהוסיף:</p>
+<pre>{
+  "mcpServers": {
+    "daf": {
+      "command": "npx",
+      "args": ["-y", "daf-mcp"]
     }
   }
-}
-```
+}</pre>
+<p>ואז להפעיל מחדש את Claude Desktop. אם Claude Desktop לא מוצא את <code>npx</code>, כתבו במקומו את הנתיב המלא שמחזירה הפקודה <code>which npx</code> בטרמינל.</p>
 
-ואז להפעיל מחדש את Claude Desktop. (לניסיון עם נתוני דוגמה: `&quot;DAF_VAULT&quot;: &quot;/Users/ido_desktop/Claude Code/note/mcp/sample-vault&quot;`.)
+<h2>Claude Code</h2>
+<pre>claude mcp add daf -s user -- npx -y daf-mcp</pre>
 
-## Claude Code
+<h2>מה Claude יכול לעשות</h2>
+<table>
+<tr><th>כלי</th><th>מה הוא עושה</th></tr>
+<tr><td><code>list_notebooks</code></td><td>רשימת המחברות: כותרת, נושא, מספר עמודים ותאריך מבחן</td></tr>
+<tr><td><code>get_notebook</code></td><td>כל התוכן של מחברת, לפי שם או חלק ממנו</td></tr>
+<tr><td><code>read_page</code></td><td>הטקסט של עמוד, כתב היד המזוהה ותמונה של העמוד</td></tr>
+<tr><td><code>search_notes</code></td><td>חיפוש בכל המחברות, בלי תלות בניקוד</td></tr>
+<tr><td><code>get_flashcards</code></td><td>הכרטיסיות, או רק אלה שהגיע זמן לחזור עליהן</td></tr>
+<tr><td><code>study_status</code></td><td>מבחנים קרובים, כרטיסיות לחזרה ומחברות שעודכנו לאחרונה</td></tr>
+<tr><td><code>create_page</code>, <code>add_flashcards</code>, <code>set_summary</code>, <code>set_exam_date</code></td><td>הוספת עמוד, כרטיסיות, סיכום או תאריך מבחן. השינוי מופיע באפליקציה בפעם הבאה שהיא נפתחת</td></tr>
+</table>
+<p>יש גם פרומפט מוכן בשם <code>exam_prep</code>, שבונה תוכנית לימוד למבחן לפי מחברת.</p>
 
-```bash
-claude mcp add daf \
-  -e DAF_VAULT=&quot;/Users/ido_desktop/Library/Mobile Documents/iCloud~com~idobachar~daf/Documents/DafVault&quot; \
-  -- /Users/ido_desktop/.nvm/versions/node/v24.18.0/bin/node &quot;/Users/ido_desktop/Claude Code/note/mcp/dist/index.js&quot;
-```
+<h2>תקלות נפוצות</h2>
+<ul>
+<li><b>"לא נמצאה כספת":</b> פתחו את דף במכשיר וחכו כמה דקות לסנכרון iCloud. אם המחברות שמורות במקום אחר, הגדירו את משתנה הסביבה <code>DAF_VAULT</code> לנתיב התיקייה (בקובץ ההגדרות: <code>"env": {"DAF_VAULT": "..."}</code>).</li>
+<li><b>עמוד או כרטיסיות שהוספו לא מופיעים:</b> פתחו את דף מחדש. הייבוא קורה בפתיחה.</li>
+</ul>
 
-(להוסיף `-s user` כדי שיהיה זמין בכל הפרויקטים.)
-</pre></main></body></html>
+<p class="muted"><a href="privacy.html">מדיניות פרטיות</a> · <a href="support.html">תמיכה</a></p>
+</main></body></html>
